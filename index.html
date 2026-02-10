@@ -1,0 +1,1301 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Multiplayer Dice Roller | Soumya Mandal</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(
+          135deg,
+          #667eea 0%,
+          #764ba2 25%,
+          #f093fb 50%,
+          #4facfe 75%,
+          #00f2fe 100%
+        );
+        background-size: 400% 400%;
+        animation: gradientShift 15s ease infinite;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        color: white;
+        padding: 20px;
+      }
+
+      @keyframes gradientShift {
+        0% {
+          background-position: 0% 50%;
+        }
+        50% {
+          background-position: 100% 50%;
+        }
+        100% {
+          background-position: 0% 50%;
+        }
+      }
+
+      .main-container {
+        display: flex;
+        gap: 20px;
+        flex-wrap: wrap;
+        justify-content: center;
+        max-width: 1200px;
+      }
+
+      .container {
+        text-align: center;
+        background: rgba(255, 255, 255, 0.15);
+        backdrop-filter: blur(10px);
+        padding: 40px;
+        border-radius: 25px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        border: 2px solid rgba(255, 255, 255, 0.2);
+        flex: 1;
+        min-width: 320px;
+        max-width: 500px;
+      }
+
+      .history-container {
+        background: rgba(255, 255, 255, 0.15);
+        backdrop-filter: blur(10px);
+        padding: 30px;
+        border-radius: 25px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        border: 2px solid rgba(255, 255, 255, 0.2);
+        min-width: 280px;
+        max-width: 350px;
+      }
+
+      h1 {
+        margin-bottom: 15px;
+        font-size: 2.2em;
+        text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        background: linear-gradient(45deg, #fff, #ffd700, #fff);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+
+      .subtitle {
+        font-size: 0.9em;
+        opacity: 0.9;
+        margin-bottom: 25px;
+        color: #ffeb3b;
+      }
+
+      /* Setup Screen */
+      .setup-screen {
+        display: block;
+      }
+
+      .setup-screen.hidden {
+        display: none;
+      }
+
+      .player-count-selector {
+        display: flex;
+        gap: 15px;
+        justify-content: center;
+        margin: 30px 0;
+        flex-wrap: wrap;
+      }
+
+      .count-btn {
+        padding: 15px 25px;
+        font-size: 18px;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        border-radius: 15px;
+        cursor: pointer;
+        background: rgba(255, 255, 255, 0.2);
+        color: white;
+        font-weight: bold;
+        transition: all 0.3s;
+      }
+
+      .count-btn:hover {
+        background: rgba(255, 255, 255, 0.3);
+        transform: translateY(-3px);
+      }
+
+      .count-btn.active {
+        background: linear-gradient(135deg, #f093fb, #f5576c);
+        border-color: #fff;
+        box-shadow: 0 4px 15px rgba(245, 87, 108, 0.4);
+      }
+
+      .player-names-input {
+        margin-top: 20px;
+      }
+
+      .name-input-group {
+        margin: 15px 0;
+        animation: slideIn 0.3s ease-out;
+      }
+
+      @keyframes slideIn {
+        from {
+          opacity: 0;
+          transform: translateY(-20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .name-input-group label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: bold;
+        color: #ffd700;
+        font-size: 1.1em;
+      }
+
+      .name-input-group input {
+        width: 100%;
+        padding: 12px 20px;
+        font-size: 16px;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.2);
+        color: white;
+        font-weight: bold;
+        transition: all 0.3s;
+      }
+
+      .name-input-group input::placeholder {
+        color: rgba(255, 255, 255, 0.6);
+      }
+
+      .name-input-group input:focus {
+        outline: none;
+        border-color: #ffd700;
+        background: rgba(255, 255, 255, 0.3);
+        box-shadow: 0 0 20px rgba(255, 215, 0, 0.3);
+      }
+
+      /* Game Screen */
+      .game-screen {
+        display: none;
+      }
+
+      .game-screen.active {
+        display: block;
+      }
+
+      .current-player {
+        background: linear-gradient(135deg, #f093fb, #f5576c);
+        padding: 20px;
+        border-radius: 15px;
+        margin-bottom: 20px;
+        box-shadow: 0 4px 20px rgba(245, 87, 108, 0.4);
+        animation: pulse 2s ease-in-out infinite;
+      }
+
+      @keyframes pulse {
+        0%,
+        100% {
+          box-shadow: 0 4px 20px rgba(245, 87, 108, 0.4);
+        }
+        50% {
+          box-shadow: 0 4px 30px rgba(245, 87, 108, 0.7);
+        }
+      }
+
+      .current-player h2 {
+        font-size: 1.8em;
+        margin-bottom: 5px;
+      }
+
+      .current-player p {
+        font-size: 1.1em;
+        opacity: 0.9;
+      }
+
+      .dice-container {
+        display: flex;
+        gap: 20px;
+        justify-content: center;
+        flex-wrap: wrap;
+        margin: 30px 0;
+        min-height: 180px;
+        align-items: center;
+        perspective: 1000px;
+      }
+
+      .dice {
+        width: 140px;
+        height: 140px;
+        position: relative;
+        background: linear-gradient(145deg, #ffffff, #f0f0f0);
+        border-radius: 20px;
+        display: flex;
+        flex-wrap: wrap;
+        padding: 20px;
+        box-shadow:
+          inset 0 5px 15px rgba(255, 255, 255, 0.6),
+          inset 0 -5px 15px rgba(0, 0, 0, 0.2),
+          0 15px 40px rgba(0, 0, 0, 0.4),
+          0 5px 15px rgba(0, 0, 0, 0.3);
+        cursor: pointer;
+        transition: transform 0.2s;
+        animation: float 3s ease-in-out infinite;
+        border: 4px solid #333;
+      }
+
+      .dice:hover {
+        transform: translateY(-5px) scale(1.05);
+      }
+
+      .dice.rolling {
+        animation: roll3d 0.7s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+      }
+
+      @keyframes roll3d {
+        0% {
+          transform: rotate(0deg) scale(1);
+        }
+        25% {
+          transform: rotate(90deg) scale(1.15);
+        }
+        50% {
+          transform: rotate(180deg) scale(0.95);
+        }
+        75% {
+          transform: rotate(270deg) scale(1.15);
+        }
+        100% {
+          transform: rotate(360deg) scale(1);
+        }
+      }
+
+      @keyframes float {
+        0%,
+        100% {
+          transform: translateY(0px);
+        }
+        50% {
+          transform: translateY(-12px);
+        }
+      }
+
+      .dot {
+        width: 24px;
+        height: 24px;
+        background: radial-gradient(circle at 30% 30%, #333, #000);
+        border-radius: 50%;
+        box-shadow:
+          inset 0 3px 6px rgba(0, 0, 0, 0.5),
+          0 2px 4px rgba(0, 0, 0, 0.3);
+        margin: 2px;
+      }
+
+      /* Dice layouts for each number */
+      .dice[data-value="1"] {
+        background: linear-gradient(145deg, #ff6b6b, #ee5a24);
+        justify-content: center;
+        align-items: center;
+      }
+
+      .dice[data-value="2"] {
+        background: linear-gradient(145deg, #4ecdc4, #45b7d1);
+        justify-content: space-between;
+      }
+      .dice[data-value="2"] .dot:first-child {
+        align-self: flex-start;
+      }
+      .dice[data-value="2"] .dot:last-child {
+        align-self: flex-end;
+      }
+
+      .dice[data-value="3"] {
+        background: linear-gradient(145deg, #f7b731, #ffd700);
+        justify-content: space-between;
+      }
+      .dice[data-value="3"] .dot:first-child {
+        align-self: flex-start;
+      }
+      .dice[data-value="3"] .dot:nth-child(2) {
+        align-self: center;
+      }
+      .dice[data-value="3"] .dot:last-child {
+        align-self: flex-end;
+      }
+
+      .dice[data-value="4"] {
+        background: linear-gradient(145deg, #5f27cd, #764ba2);
+        justify-content: space-between;
+      }
+      .dice[data-value="4"] .column {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        height: 100%;
+      }
+
+      .dice[data-value="5"] {
+        background: linear-gradient(145deg, #00d2ff, #3a7bd5);
+        justify-content: space-between;
+      }
+      .dice[data-value="5"] .column {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        height: 100%;
+      }
+      .dice[data-value="5"] .column:nth-child(2) {
+        justify-content: center;
+      }
+
+      .dice[data-value="6"] {
+        background: linear-gradient(145deg, #f093fb, #f5576c);
+        justify-content: space-between;
+      }
+      .dice[data-value="6"] .column {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        height: 100%;
+      }
+
+      .result {
+        margin-top: 20px;
+        font-size: 1.4em;
+        font-weight: bold;
+        min-height: 30px;
+        background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+        padding: 15px;
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(238, 90, 36, 0.3);
+      }
+
+      button {
+        padding: 15px 35px;
+        font-size: 18px;
+        border: none;
+        border-radius: 15px;
+        cursor: pointer;
+        background: linear-gradient(135deg, #ffd700, #ffed4e);
+        color: #333;
+        font-weight: bold;
+        transition: all 0.3s;
+        box-shadow: 0 5px 15px rgba(255, 215, 0, 0.4);
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin-top: 20px;
+      }
+
+      button:hover {
+        background: linear-gradient(135deg, #ffed4e, #ffd700);
+        transform: translateY(-3px);
+        box-shadow: 0 8px 20px rgba(255, 215, 0, 0.6);
+      }
+
+      button:active {
+        transform: translateY(-1px);
+      }
+
+      .reset-btn {
+        background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+        margin-top: 10px;
+        padding: 10px 25px;
+        font-size: 14px;
+      }
+
+      /* History */
+      .history-container h2 {
+        margin-bottom: 20px;
+        font-size: 1.5em;
+        color: #ffd700;
+        text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+      }
+
+      .history {
+        max-height: 500px;
+        overflow-y: auto;
+        background: rgba(0, 0, 0, 0.2);
+        padding: 15px;
+        border-radius: 10px;
+      }
+
+      .history::-webkit-scrollbar {
+        width: 8px;
+      }
+
+      .history::-webkit-scrollbar-track {
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 10px;
+      }
+
+      .history::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.3);
+        border-radius: 10px;
+      }
+
+      .history-item {
+        padding: 12px;
+        margin: 8px 0;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 10px;
+        font-size: 0.95em;
+        border-left: 4px solid;
+        animation: slideIn 0.3s ease-out;
+        transition: all 0.3s;
+      }
+
+      .history-item:hover {
+        background: rgba(255, 255, 255, 0.2);
+        transform: translateX(5px);
+      }
+
+      .history-player {
+        font-weight: bold;
+        color: #ffd700;
+        margin-bottom: 5px;
+      }
+
+      .history-roll {
+        font-size: 1.1em;
+      }
+
+      .clear-btn {
+        width: 100%;
+        padding: 12px 20px;
+        font-size: 14px;
+        margin-top: 15px;
+        background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+      }
+
+      .signature {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        background: rgba(0, 0, 0, 0.5);
+        backdrop-filter: blur(10px);
+        padding: 15px 25px;
+        border-radius: 15px;
+        border: 2px solid rgba(255, 215, 0, 0.5);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        animation: signaturePulse 2s ease-in-out infinite;
+      }
+
+      @keyframes signaturePulse {
+        0%,
+        100% {
+          box-shadow: 0 4px 20px rgba(255, 215, 0, 0.3);
+        }
+        50% {
+          box-shadow: 0 4px 30px rgba(255, 215, 0, 0.6);
+        }
+      }
+
+      .signature-text {
+        font-size: 0.8em;
+        opacity: 0.8;
+        margin-bottom: 5px;
+      }
+
+      .signature-name {
+        font-size: 1.3em;
+        font-weight: bold;
+        background: linear-gradient(45deg, #ffd700, #ffed4e, #ffd700);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        font-style: italic;
+      }
+
+      .sound-toggle {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        padding: 12px 20px;
+        background: rgba(255, 255, 255, 0.2);
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        border-radius: 12px;
+        cursor: pointer;
+        font-size: 1.2em;
+        transition: all 0.3s;
+        z-index: 1000;
+      }
+
+      .sound-toggle:hover {
+        background: rgba(255, 255, 255, 0.3);
+        transform: scale(1.1);
+      }
+
+      .settings-btn {
+        position: fixed;
+        top: 20px;
+        left: 20px;
+        padding: 12px 20px;
+        background: rgba(255, 255, 255, 0.2);
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        border-radius: 12px;
+        cursor: pointer;
+        font-size: 1.5em;
+        transition: all 0.3s;
+        z-index: 1001;
+      }
+
+      .settings-btn:hover {
+        background: rgba(255, 255, 255, 0.3);
+        transform: scale(1.1) rotate(90deg);
+      }
+
+      .settings-btn.active {
+        background: linear-gradient(135deg, #ffd700, #ffed4e);
+        transform: rotate(90deg);
+      }
+
+      .sound-controls {
+        position: fixed;
+        top: 80px;
+        left: 20px;
+        background: rgba(0, 0, 0, 0.5);
+        backdrop-filter: blur(10px);
+        padding: 20px;
+        border-radius: 15px;
+        border: 2px solid rgba(255, 215, 0, 0.5);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        z-index: 1000;
+        min-width: 220px;
+        max-height: 70vh;
+        overflow-y: auto;
+        opacity: 0;
+        transform: translateX(-20px);
+        pointer-events: none;
+        transition: all 0.3s ease;
+      }
+
+      .sound-controls.show {
+        opacity: 1;
+        transform: translateX(0);
+        pointer-events: all;
+      }
+
+      .sound-controls::-webkit-scrollbar {
+        width: 8px;
+      }
+
+      .sound-controls::-webkit-scrollbar-track {
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 10px;
+      }
+
+      .sound-controls::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.3);
+        border-radius: 10px;
+      }
+
+      .sound-controls h3 {
+        margin-bottom: 15px;
+        font-size: 1.1em;
+        color: #ffd700;
+        text-align: center;
+      }
+
+      .sound-option {
+        background: rgba(255, 255, 255, 0.1);
+        padding: 10px 15px;
+        margin: 8px 0;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: all 0.3s;
+        border: 2px solid transparent;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .sound-option:hover {
+        background: rgba(255, 255, 255, 0.2);
+        transform: translateX(5px);
+      }
+
+      .sound-option.active {
+        background: linear-gradient(135deg, #ffd700, #ffed4e);
+        color: #333;
+        border-color: #fff;
+        font-weight: bold;
+        box-shadow: 0 4px 15px rgba(255, 215, 0, 0.4);
+      }
+
+      .sound-option .emoji {
+        font-size: 1.3em;
+      }
+
+      .sound-option .name {
+        flex: 1;
+      }
+
+      .preview-btn {
+        background: rgba(255, 255, 255, 0.2);
+        border: none;
+        border-radius: 6px;
+        padding: 4px 8px;
+        cursor: pointer;
+        font-size: 0.9em;
+        transition: all 0.2s;
+      }
+
+      .preview-btn:hover {
+        background: rgba(255, 255, 255, 0.4);
+      }
+
+      .sound-option.active .preview-btn {
+        background: rgba(0, 0, 0, 0.2);
+        color: white;
+      }
+
+      @media (max-width: 768px) {
+        .main-container {
+          flex-direction: column;
+        }
+
+        h1 {
+          font-size: 1.8em;
+        }
+
+        .dice {
+          width: 110px;
+          height: 110px;
+          padding: 15px;
+        }
+
+        .dot {
+          width: 18px;
+          height: 18px;
+        }
+
+        .signature {
+          position: static;
+          margin-top: 20px;
+          width: 100%;
+        }
+
+        .sound-toggle {
+          top: 10px;
+          right: 10px;
+          padding: 10px 15px;
+        }
+
+        .settings-btn {
+          top: 10px;
+          left: 10px;
+          padding: 10px 15px;
+          font-size: 1.3em;
+        }
+
+        .sound-controls {
+          top: 70px;
+          left: 10px;
+          right: 10px;
+          max-height: 60vh;
+          width: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="settings-btn" onclick="toggleSettings()" id="settingsBtn">
+      ⚙️
+    </div>
+    <div class="sound-toggle" onclick="toggleSound()" id="soundToggle">🔊</div>
+
+    <div class="sound-controls" id="soundControls">
+      <h3>🎵 Dice Sound</h3>
+      <div
+        class="sound-option active"
+        onclick="selectSound('classic')"
+        id="sound-classic"
+      >
+        <span class="emoji">🎲</span>
+        <span class="name">Classic</span>
+        <button
+          class="preview-btn"
+          onclick="
+            event.stopPropagation();
+            previewSound('classic');
+          "
+        >
+          ▶
+        </button>
+      </div>
+      <div
+        class="sound-option"
+        onclick="selectSound('wooden')"
+        id="sound-wooden"
+      >
+        <span class="emoji">🪵</span>
+        <span class="name">Wooden</span>
+        <button
+          class="preview-btn"
+          onclick="
+            event.stopPropagation();
+            previewSound('wooden');
+          "
+        >
+          ▶
+        </button>
+      </div>
+      <div
+        class="sound-option"
+        onclick="selectSound('casino')"
+        id="sound-casino"
+      >
+        <span class="emoji">🎰</span>
+        <span class="name">Casino</span>
+        <button
+          class="preview-btn"
+          onclick="
+            event.stopPropagation();
+            previewSound('casino');
+          "
+        >
+          ▶
+        </button>
+      </div>
+      <div class="sound-option" onclick="selectSound('metal')" id="sound-metal">
+        <span class="emoji">⚙️</span>
+        <span class="name">Metal</span>
+        <button
+          class="preview-btn"
+          onclick="
+            event.stopPropagation();
+            previewSound('metal');
+          "
+        >
+          ▶
+        </button>
+      </div>
+      <div
+        class="sound-option"
+        onclick="selectSound('digital')"
+        id="sound-digital"
+      >
+        <span class="emoji">💻</span>
+        <span class="name">Digital</span>
+        <button
+          class="preview-btn"
+          onclick="
+            event.stopPropagation();
+            previewSound('digital');
+          "
+        >
+          ▶
+        </button>
+      </div>
+      <div
+        class="sound-option"
+        onclick="selectSound('magical')"
+        id="sound-magical"
+      >
+        <span class="emoji">✨</span>
+        <span class="name">Magical</span>
+        <button
+          class="preview-btn"
+          onclick="
+            event.stopPropagation();
+            previewSound('magical');
+          "
+        >
+          ▶
+        </button>
+      </div>
+      <div
+        class="sound-option"
+        onclick="selectSound('bounce')"
+        id="sound-bounce"
+      >
+        <span class="emoji">🏀</span>
+        <span class="name">Bounce</span>
+        <button
+          class="preview-btn"
+          onclick="
+            event.stopPropagation();
+            previewSound('bounce');
+          "
+        >
+          ▶
+        </button>
+      </div>
+      <div class="sound-option" onclick="selectSound('bell')" id="sound-bell">
+        <span class="emoji">🔔</span>
+        <span class="name">Bell</span>
+        <button
+          class="preview-btn"
+          onclick="
+            event.stopPropagation();
+            previewSound('bell');
+          "
+        >
+          ▶
+        </button>
+      </div>
+      <div class="sound-option" onclick="selectSound('laser')" id="sound-laser">
+        <span class="emoji">🔫</span>
+        <span class="name">Laser</span>
+        <button
+          class="preview-btn"
+          onclick="
+            event.stopPropagation();
+            previewSound('laser');
+          "
+        >
+          ▶
+        </button>
+      </div>
+      <div class="sound-option" onclick="selectSound('drum')" id="sound-drum">
+        <span class="emoji">🥁</span>
+        <span class="name">Drum Roll</span>
+        <button
+          class="preview-btn"
+          onclick="
+            event.stopPropagation();
+            previewSound('drum');
+          "
+        >
+          ▶
+        </button>
+      </div>
+    </div>
+
+    <div class="main-container">
+      <!-- Setup Screen -->
+      <div class="container setup-screen" id="setupScreen">
+        <h1>🎲 Multiplayer Dice Roller</h1>
+        <p class="subtitle">Set up your game and start rolling!</p>
+
+        <h3 style="margin-bottom: 15px">How many players?</h3>
+        <div class="player-count-selector">
+          <button class="count-btn active" onclick="selectPlayerCount(2)">
+            2 Players
+          </button>
+          <button class="count-btn" onclick="selectPlayerCount(3)">
+            3 Players
+          </button>
+          <button class="count-btn" onclick="selectPlayerCount(4)">
+            4 Players
+          </button>
+          <button class="count-btn" onclick="selectPlayerCount(5)">
+            5 Players
+          </button>
+          <button class="count-btn" onclick="selectPlayerCount(6)">
+            6 Players
+          </button>
+        </div>
+
+        <div class="player-names-input" id="playerNamesInput">
+          <!-- Player name inputs will be generated here -->
+        </div>
+
+        <button onclick="startGame()">🎮 Start Game</button>
+      </div>
+
+      <!-- Game Screen -->
+      <div class="container game-screen" id="gameScreen">
+        <h1>🎲 Dice Roller</h1>
+
+        <div class="current-player" id="currentPlayerDisplay">
+          <h2 id="currentPlayerName">Player 1</h2>
+          <p>It's your turn to roll!</p>
+        </div>
+
+        <div class="dice-container">
+          <div class="dice" id="dice1" data-value="1">
+            <div class="dot"></div>
+          </div>
+        </div>
+
+        <div class="result" id="result">Roll the dice!</div>
+
+        <button onclick="rollDice()">🎲 Roll Dice</button>
+        <button class="reset-btn" onclick="resetGame()">🔄 New Game</button>
+      </div>
+
+      <!-- History Panel -->
+      <div class="history-container" id="historyPanel" style="display: none">
+        <h2>📜 Roll History</h2>
+        <div class="history" id="historyList">
+          <p style="opacity: 0.6; text-align: center">No rolls yet</p>
+        </div>
+        <button class="clear-btn" onclick="clearHistory()">
+          Clear History
+        </button>
+      </div>
+    </div>
+
+    <div class="signature">
+      <div class="signature-text">Created by</div>
+      <div class="signature-name">Soumya Mandal</div>
+    </div>
+
+    <script>
+      // Game state
+      let playerCount = 2;
+      let players = [];
+      let currentPlayerIndex = 0;
+      let rollHistory = [];
+      let soundEnabled = true;
+      let gameStarted = false;
+      let currentSound = "classic";
+
+      const playerColors = [
+        "#ff6b6b",
+        "#4ecdc4",
+        "#45b7d1",
+        "#f7b731",
+        "#5f27cd",
+        "#fd79a8",
+      ];
+
+      // Dice HTML templates for each value
+      const diceTemplates = {
+        1: '<div class="dot"></div>',
+        2: '<div class="dot"></div><div class="dot"></div>',
+        3: '<div class="dot"></div><div class="dot"></div><div class="dot"></div>',
+        4: '<div class="column"><div class="dot"></div><div class="dot"></div></div><div class="column"><div class="dot"></div><div class="dot"></div></div>',
+        5: '<div class="column"><div class="dot"></div><div class="dot"></div></div><div class="column"><div class="dot"></div></div><div class="column"><div class="dot"></div><div class="dot"></div></div>',
+        6: '<div class="column"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div><div class="column"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>',
+      };
+
+      // Sound configurations for 10 different dice sounds
+      const soundConfigs = {
+        classic: {
+          type: "square",
+          frequencies: [200, 180, 160],
+          duration: 0.1,
+          volume: 0.3,
+        },
+        wooden: {
+          type: "triangle",
+          frequencies: [150, 120, 100],
+          duration: 0.15,
+          volume: 0.4,
+        },
+        casino: {
+          type: "sine",
+          frequencies: [300, 250, 200, 150],
+          duration: 0.2,
+          volume: 0.35,
+        },
+        metal: {
+          type: "sawtooth",
+          frequencies: [400, 350, 300],
+          duration: 0.12,
+          volume: 0.25,
+        },
+        digital: {
+          type: "square",
+          frequencies: [800, 600, 400, 200],
+          duration: 0.08,
+          volume: 0.3,
+        },
+        magical: {
+          type: "sine",
+          frequencies: [523, 659, 784, 1047],
+          duration: 0.25,
+          volume: 0.3,
+        },
+        bounce: {
+          type: "triangle",
+          frequencies: [400, 300, 250, 200, 180],
+          duration: 0.1,
+          volume: 0.35,
+        },
+        bell: {
+          type: "sine",
+          frequencies: [880, 660, 440],
+          duration: 0.3,
+          volume: 0.25,
+        },
+        laser: {
+          type: "sawtooth",
+          frequencies: [1000, 800, 600, 400, 200],
+          duration: 0.15,
+          volume: 0.3,
+        },
+        drum: {
+          type: "triangle",
+          frequencies: [100, 90, 80, 70, 60, 50],
+          duration: 0.08,
+          volume: 0.4,
+        },
+      };
+
+      // Select sound
+      function selectSound(soundName) {
+        currentSound = soundName;
+
+        // Update active state
+        document.querySelectorAll(".sound-option").forEach((option) => {
+          option.classList.remove("active");
+        });
+        document.getElementById(`sound-${soundName}`).classList.add("active");
+      }
+
+      // Preview sound
+      function previewSound(soundName) {
+        const config = soundConfigs[soundName];
+        playCustomSound(config);
+      }
+
+      // Select player count
+      function selectPlayerCount(count) {
+        playerCount = count;
+
+        // Update active button
+        document.querySelectorAll(".count-btn").forEach((btn) => {
+          btn.classList.remove("active");
+        });
+        event.target.classList.add("active");
+
+        // Generate player name inputs
+        generatePlayerInputs();
+      }
+
+      // Generate player name inputs
+      function generatePlayerInputs() {
+        const container = document.getElementById("playerNamesInput");
+        container.innerHTML =
+          '<h3 style="margin: 25px 0 15px 0;">Enter Player Names</h3>';
+
+        for (let i = 1; i <= playerCount; i++) {
+          const inputGroup = document.createElement("div");
+          inputGroup.className = "name-input-group";
+          inputGroup.innerHTML = `
+          <label for="player${i}">Player ${i}:</label>
+          <input type="text" id="player${i}" placeholder="Enter name..." maxlength="20">
+        `;
+          container.appendChild(inputGroup);
+        }
+      }
+
+      // Start the game
+      function startGame() {
+        players = [];
+
+        // Collect player names
+        for (let i = 1; i <= playerCount; i++) {
+          const nameInput = document.getElementById(`player${i}`);
+          const name = nameInput.value.trim() || `Player ${i}`;
+          players.push(name);
+        }
+
+        // Switch to game screen
+        document.getElementById("setupScreen").classList.add("hidden");
+        document.getElementById("gameScreen").classList.add("active");
+        document.getElementById("historyPanel").style.display = "block";
+
+        gameStarted = true;
+        currentPlayerIndex = 0;
+        updateCurrentPlayer();
+      }
+
+      // Update current player display
+      function updateCurrentPlayer() {
+        const playerName = players[currentPlayerIndex];
+        document.getElementById("currentPlayerName").textContent = playerName;
+
+        // Update color
+        const currentPlayerDiv = document.getElementById(
+          "currentPlayerDisplay",
+        );
+        const color = playerColors[currentPlayerIndex % playerColors.length];
+        currentPlayerDiv.style.background = `linear-gradient(135deg, ${color}, ${adjustBrightness(color, -20)})`;
+      }
+
+      // Adjust color brightness
+      function adjustBrightness(color, percent) {
+        const num = parseInt(color.replace("#", ""), 16);
+        const amt = Math.round(2.55 * percent);
+        const R = (num >> 16) + amt;
+        const G = ((num >> 8) & 0x00ff) + amt;
+        const B = (num & 0x0000ff) + amt;
+        return (
+          "#" +
+          (
+            0x1000000 +
+            (R < 255 ? (R < 1 ? 0 : R) : 255) * 0x10000 +
+            (G < 255 ? (G < 1 ? 0 : G) : 255) * 0x100 +
+            (B < 255 ? (B < 1 ? 0 : B) : 255)
+          )
+            .toString(16)
+            .slice(1)
+        );
+      }
+
+      // Roll dice
+      function rollDice() {
+        const dice = document.getElementById("dice1");
+        dice.classList.add("rolling");
+
+        if (soundEnabled) playDiceSound();
+
+        setTimeout(() => {
+          const randomValue = Math.floor(Math.random() * 6) + 1;
+          dice.classList.remove("rolling");
+
+          // Update dice display with correct dots
+          dice.setAttribute("data-value", randomValue);
+          dice.innerHTML = diceTemplates[randomValue];
+
+          // Update result
+          const resultElement = document.getElementById("result");
+          resultElement.textContent = `${players[currentPlayerIndex]} rolled: ${randomValue}`;
+          resultElement.style.background = `linear-gradient(135deg, hsl(${randomValue * 40}, 70%, 60%), hsl(${randomValue * 40 + 40}, 70%, 50%))`;
+
+          // Add to history
+          addToHistory(players[currentPlayerIndex], randomValue);
+
+          // Move to next player
+          currentPlayerIndex = (currentPlayerIndex + 1) % players.length;
+
+          // Update display after a short delay
+          setTimeout(() => {
+            updateCurrentPlayer();
+            document.getElementById("result").textContent = "Roll the dice!";
+          }, 2000);
+        }, 700);
+      }
+
+      // Add to history
+      function addToHistory(playerName, value) {
+        const historyList = document.getElementById("historyList");
+
+        // Remove "no rolls" message if present
+        if (rollHistory.length === 0) {
+          historyList.innerHTML = "";
+        }
+
+        rollHistory.unshift({
+          player: playerName,
+          roll: value,
+          timestamp: new Date(),
+        });
+
+        const historyItem = document.createElement("div");
+        historyItem.className = "history-item";
+        const color =
+          playerColors[players.indexOf(playerName) % playerColors.length];
+        historyItem.style.borderColor = color;
+
+        const time = new Date().toLocaleTimeString();
+        const diceEmojis = ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
+        historyItem.innerHTML = `
+        <div class="history-player">${playerName}</div>
+        <div class="history-roll">Rolled: <strong>${value}</strong> (${diceEmojis[value - 1]})</div>
+        <div style="font-size: 0.8em; opacity: 0.7; margin-top: 5px;">${time}</div>
+      `;
+
+        historyList.insertBefore(historyItem, historyList.firstChild);
+
+        // Limit history to 50 items
+        if (historyList.children.length > 50) {
+          historyList.removeChild(historyList.lastChild);
+        }
+      }
+
+      // Clear history
+      function clearHistory() {
+        if (confirm("Are you sure you want to clear the roll history?")) {
+          rollHistory = [];
+          document.getElementById("historyList").innerHTML =
+            '<p style="opacity: 0.6; text-align: center;">No rolls yet</p>';
+        }
+      }
+
+      // Reset game
+      function resetGame() {
+        if (confirm("Are you sure you want to start a new game?")) {
+          gameStarted = false;
+          currentPlayerIndex = 0;
+
+          document.getElementById("setupScreen").classList.remove("hidden");
+          document.getElementById("gameScreen").classList.remove("active");
+          document.getElementById("historyPanel").style.display = "none";
+
+          // Reset dice
+          const dice = document.getElementById("dice1");
+          dice.setAttribute("data-value", "1");
+          dice.innerHTML = diceTemplates[1];
+          document.getElementById("result").textContent = "Roll the dice!";
+        }
+      }
+
+      // Sound toggle
+      function toggleSound() {
+        soundEnabled = !soundEnabled;
+        document.getElementById("soundToggle").textContent = soundEnabled
+          ? "🔊"
+          : "🔇";
+      }
+
+      // Toggle settings panel
+      function toggleSettings() {
+        const soundControls = document.getElementById("soundControls");
+        const settingsBtn = document.getElementById("settingsBtn");
+
+        soundControls.classList.toggle("show");
+        settingsBtn.classList.toggle("active");
+      }
+
+      // Play dice sound
+      function playDiceSound() {
+        const config = soundConfigs[currentSound];
+        playCustomSound(config);
+      }
+
+      // Play custom sound with configuration
+      function playCustomSound(config) {
+        const audioContext = new (
+          window.AudioContext || window.webkitAudioContext
+        )();
+        const { type, frequencies, duration, volume } = config;
+
+        frequencies.forEach((freq, index) => {
+          const oscillator = audioContext.createOscillator();
+          const gainNode = audioContext.createGain();
+
+          oscillator.connect(gainNode);
+          gainNode.connect(audioContext.destination);
+
+          oscillator.frequency.value = freq;
+          oscillator.type = type;
+
+          const startTime = audioContext.currentTime + index * duration * 0.5;
+          const endTime = startTime + duration;
+
+          gainNode.gain.setValueAtTime(volume, startTime);
+          gainNode.gain.exponentialRampToValueAtTime(0.01, endTime);
+
+          oscillator.start(startTime);
+          oscillator.stop(endTime);
+        });
+      }
+
+      // Keyboard support
+      document.addEventListener("keydown", (e) => {
+        if (e.code === "Space" && gameStarted) {
+          e.preventDefault();
+          rollDice();
+        }
+      });
+
+      // Initialize on load
+      window.onload = function () {
+        generatePlayerInputs();
+      };
+    </script>
+  </body>
+</html>
